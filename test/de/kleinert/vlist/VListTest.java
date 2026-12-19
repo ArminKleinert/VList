@@ -36,7 +36,10 @@ class VListTest {
 
         Assertions.assertEquals(3, VList.of(1, 2, 3).size());
         Assertions.assertEquals(3, VList.create(List.of(1, 2, 3)).size());
+    }
 
+    @Test
+    void sizeAfterPrepend() {
         // Test that prepending and removing doesn't change size of the original.
         var vl = VList.of(1, 2, 3);
         Assertions.assertEquals(4, vl.prepend(List.of(4)).size());
@@ -276,6 +279,12 @@ class VListTest {
                 List.of(List.of(1),
                         List.of(2, 3, 4, 5, 6, 7, 8, 9), List.of(10, 11, 12, 13), List.of(14, 15), List.of(16)),
                 VList.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16).getSegments());
+    }
+
+    @Test
+    void subList() {
+        // TODO
+        throw new UnsupportedOperationException("Not implemented.");
     }
 
     @Test
