@@ -12,7 +12,7 @@ class Segment {
     @Nullable Segment next;
     @NotNull Object[] elements;
 
-    Segment(@Nullable Segment next, @NotNull Object[] elements) {
+    public Segment(@Nullable Segment next, @NotNull Object[] elements) {
         this.next = next;
         this.elements = elements;
     }
@@ -29,13 +29,5 @@ class Segment {
         int result = Objects.hashCode(next);
         result = 31 * result + Arrays.hashCode(elements);
         return result;
-    }
-
-    @Override
-    public String toString() {
-        return new StringJoiner(", ", Segment.class.getSimpleName() + "[", "]")
-                .add("elements=" + Arrays.toString(elements))
-                .add("next=" + next)
-                .toString();
     }
 }

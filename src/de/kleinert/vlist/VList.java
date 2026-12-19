@@ -13,24 +13,12 @@ public class VList<T> implements List<T> {
     private final @Nullable Segment base;
     private final int offset;
 
-    public VList(final List<T> elements) {
-        this(elements, null, 0);
-    }
-
-    public VList(final VList<T> elements) {
-        this(elements.base, 0);
-    }
-
     private VList(final @Nullable Segment seg, final int offset) {
         this(List.of(), seg, offset);
     }
 
-    private VList() {
-        this(List.of());
-    }
-
     private VList(final T[] elements) {
-        this(Arrays.asList(elements));
+        this(Arrays.asList(elements), null, 0);
     }
 
     private VList(final @NotNull List<T> inputList,
@@ -79,7 +67,7 @@ public class VList<T> implements List<T> {
     }
 
     public static <T> @NotNull VList<T> empty() {
-        return new VList<>();
+        return new VList<>(null, 0);
     }
 
     @Override
@@ -131,7 +119,7 @@ public class VList<T> implements List<T> {
     }
 
     public @NotNull VList<T> appendAll(final @NotNull List<T> elements) {
-        return listToVList(elements).prepend(this);
+        return create(elements).prepend(this);
     }
 
     /**
@@ -180,7 +168,7 @@ public class VList<T> implements List<T> {
         return new VList<>(inputList, segment, offset);
     }
 
-    public static <T> @NotNull VList<T> listToVList(final @NotNull List<T> inputList) {
+    public static <T> @NotNull VList<T> create(final @NotNull List<T> inputList) {
         if (inputList instanceof VList<?>) return (VList<T>) inputList;
         if (inputList.isEmpty()) return empty();
         return listIntoSegments(inputList, null, 0);
@@ -197,7 +185,7 @@ public class VList<T> implements List<T> {
             return List.of();
         }
 
-        assert(base != null);
+        assert (base != null);
         var res = new ArrayList<List<T>>();
 
         //noinspection unchecked
@@ -234,12 +222,6 @@ public class VList<T> implements List<T> {
         return Collections.unmodifiableList(list);
     }
 
-    @Override
-    public @NotNull ListIterator<T> listIterator(final int i) {
-//        return new VListListIterator<>(base, offset, i);
-        return toList().listIterator(i);
-    }
-
     // Other methods with simple implementations.
 
     @Override
@@ -272,10 +254,18 @@ public class VList<T> implements List<T> {
     public <T1> T1 @NotNull [] toArray(T1 @NotNull [] t1s) {
         if (t1s.length < size()) t1s = Arrays.copyOf(t1s, size());
         int i = 0;
-        for (T t : this) {
-            //noinspection unchecked
-            t1s[i] = (T1) t;
-            i++;
+        if (base == null) return t1s;
+
+        //noinspection SuspiciousSystemArraycopy
+        System.arraycopy(base.elements, offset, t1s, 0, base.elements.length - offset);
+
+        i += base.elements.length - offset;
+        var segment = base.next;
+        while (segment != null) {
+            //noinspection SuspiciousSystemArraycopy
+            System.arraycopy(segment.elements, 0, t1s, i, segment.elements.length);
+            i += segment.elements.length;
+            segment = segment.next;
         }
         return t1s;
     }
@@ -307,9 +297,67 @@ public class VList<T> implements List<T> {
     }
 
     @Override
+    public @NotNull ListIterator<T> listIterator(final int i) {
+        return new ListIterator<>() {
+            final List<T> list = VList.this;
+            int cursor = i;
+
+            public boolean hasNext() {
+                return this.cursor != list.size();
+            }
+
+            public T next() {
+                try {
+                    int i = this.cursor;
+                    T next = this.list.get(i);
+                    this.cursor = i + 1;
+                    return next;
+                } catch (IndexOutOfBoundsException var3) {
+                    throw new NoSuchElementException();
+                }
+            }
+
+            public void remove() {
+                throw new UnsupportedOperationException();
+            }
+
+            public boolean hasPrevious() {
+                return this.cursor != 0;
+            }
+
+            public T previous() {
+                try {
+                    int i = this.cursor - 1;
+                    T previous = this.list.get(i);
+                    this.cursor = i;
+                    return previous;
+                } catch (IndexOutOfBoundsException var3) {
+                    throw new NoSuchElementException();
+                }
+            }
+
+            public int nextIndex() {
+                return this.cursor;
+            }
+
+            public int previousIndex() {
+                return this.cursor - 1;
+            }
+
+            public void set(T e) {
+                throw new UnsupportedOperationException();
+            }
+
+            public void add(T e) {
+                throw new UnsupportedOperationException();
+            }
+        };
+    }
+
+    @Override
     public @NotNull List<T> subList(int i, int i1) {
         if (i < 0 || i1 > size() || i1 < i) throw new IllegalArgumentException();
-        return VList.listToVList(toList().subList(i, i1));
+        return VList.create(toList().subList(i, i1));
     }
 
     @Override

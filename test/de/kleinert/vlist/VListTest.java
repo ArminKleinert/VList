@@ -3,12 +3,11 @@ package de.kleinert.vlist;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 
 class VListTest {
+
     @Test
     void of() {
         // Size is predecessor of a power of 2 (offset == 0)
@@ -30,13 +29,13 @@ class VListTest {
     @Test
     void size() {
         Assertions.assertEquals(0, VList.of().size());
-        Assertions.assertEquals(0, VList.listToVList(List.of()).size());
+        Assertions.assertEquals(0, VList.create(List.of()).size());
 
         Assertions.assertEquals(2, VList.of(1, 2).size());
-        Assertions.assertEquals(2, VList.listToVList(List.of(1, 2)).size());
+        Assertions.assertEquals(2, VList.create(List.of(1, 2)).size());
 
         Assertions.assertEquals(3, VList.of(1, 2, 3).size());
-        Assertions.assertEquals(3, VList.listToVList(List.of(1, 2, 3)).size());
+        Assertions.assertEquals(3, VList.create(List.of(1, 2, 3)).size());
 
         // Test that prepending and removing doesn't change size of the original.
         var vl = VList.of(1, 2, 3);
@@ -52,7 +51,7 @@ class VListTest {
     void get() {
         // Size is predecessor of a power of 2 (offset == 0)
         var list15 = List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14);
-        var vlist15 = VList.listToVList(list15);
+        var vlist15 = VList.create(list15);
 
         // Forwards get(...) check
         for (int i = 0; i < list15.size(); i++) {
@@ -67,7 +66,7 @@ class VListTest {
         // Size is not predecessor of a power of 2 (offset != 0)
 
         var list12 = List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11);
-        var vlist12 = VList.listToVList(list12);
+        var vlist12 = VList.create(list12);
 
         // Forwards get(...) check
         for (int i = 0; i < list12.size(); i++) {
@@ -165,23 +164,37 @@ class VListTest {
                 VList.of(1, 3, 3, 3, 3, 3, 2, 2, 4).stream()
                         .sorted().distinct()
                         .limit(3)
-                        .collect(Collectors.toUnmodifiableList()));
+                        .collect(Collectors.toList()));
     }
 
     @Test
-    void toArray() {
-        Assertions.assertArrayEquals(
-                new Object[]{},
-                VList.of().toArray());
-        Assertions.assertArrayEquals(
-                new Integer[]{},
-                VList.<Integer>of().toArray(new Integer[0]));
-        Assertions.assertArrayEquals(
-                new Object[]{1, 2, 3},
-                VList.of(1, 2, 3).toArray());
-        Assertions.assertArrayEquals(
-                new Integer[]{1, 2, 3},
-                VList.of(1, 2, 3).toArray(new Integer[0]));
+    void toArrayEmpty() {
+        Assertions.assertArrayEquals(new Object[]{}, VList.of().toArray());
+        Assertions.assertArrayEquals(new Integer[]{}, VList.<Integer>of().toArray(new Integer[0]));
+    }
+
+    @Test
+    void toArrayOffset0() {
+        var arr = new Integer[]{1, 2, 3};
+        Assertions.assertArrayEquals(arr, VList.of(arr).toArray());
+        Assertions.assertArrayEquals(arr, VList.of(arr).toArray(new Integer[0]));
+    }
+
+    @Test
+    void toArrayOffset1() {
+        var arr = new Integer[]{1, 2};
+        Assertions.assertArrayEquals(arr, VList.of(arr).toArray());
+        Assertions.assertArrayEquals(arr, VList.of(arr).toArray(new Integer[0]));
+    }
+
+    @Test
+    void toArrayBig() {
+        var arr = new Integer[4096];
+        for (int i = 0; i < arr.length; i++) {
+            arr[i] = arr.length - i;
+        }
+        Assertions.assertArrayEquals(arr, VList.of(arr).toArray());
+        Assertions.assertArrayEquals(arr, VList.of(arr).toArray(new Integer[0]));
     }
 
     @Test
@@ -200,10 +213,10 @@ class VListTest {
     void isEmpty() {
         Assertions.assertTrue(VList.empty().isEmpty());
         Assertions.assertTrue(VList.of().isEmpty());
-        Assertions.assertTrue(VList.listToVList(List.of()).isEmpty());
+        Assertions.assertTrue(VList.create(List.of()).isEmpty());
 
         Assertions.assertFalse(VList.of(1, 2, 3).isEmpty());
-        Assertions.assertFalse(VList.listToVList(List.of(1, 2, 3)).isEmpty());
+        Assertions.assertFalse(VList.create(List.of(1, 2, 3)).isEmpty());
     }
 
     @Test
@@ -269,8 +282,8 @@ class VListTest {
     void add() {
         Assertions.assertThrows(UnsupportedOperationException.class, () -> VList.of(1, 2, 3).add(4));
         Assertions.assertThrows(UnsupportedOperationException.class, () -> VList.of(1, 2, 3).add(2, 4));
-        Assertions.assertThrows(UnsupportedOperationException.class, () -> VList.listToVList(List.of(1, 2, 3)).add(4));
-        Assertions.assertThrows(UnsupportedOperationException.class, () -> VList.listToVList(List.of(1, 2, 3)).add(2, 4));
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> VList.create(List.of(1, 2, 3)).add(4));
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> VList.create(List.of(1, 2, 3)).add(2, 4));
     }
 
     @Test
@@ -280,10 +293,10 @@ class VListTest {
         Assertions.assertThrows(UnsupportedOperationException.class, () -> VList.of(1, 2, 3).addAll(VList.of()));
         Assertions.assertThrows(UnsupportedOperationException.class, () -> VList.of(1, 2, 3).addAll(VList.of(4, 5, 6)));
 
-        Assertions.assertThrows(UnsupportedOperationException.class, () -> VList.listToVList(List.of(1, 2, 3)).addAll(List.of()));
-        Assertions.assertThrows(UnsupportedOperationException.class, () -> VList.listToVList(List.of(1, 2, 3)).addAll(List.of(4, 5, 6)));
-        Assertions.assertThrows(UnsupportedOperationException.class, () -> VList.listToVList(List.of(1, 2, 3)).addAll(VList.of()));
-        Assertions.assertThrows(UnsupportedOperationException.class, () -> VList.listToVList(List.of(1, 2, 3)).addAll(VList.of(4, 5, 6)));
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> VList.create(List.of(1, 2, 3)).addAll(List.of()));
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> VList.create(List.of(1, 2, 3)).addAll(List.of(4, 5, 6)));
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> VList.create(List.of(1, 2, 3)).addAll(VList.of()));
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> VList.create(List.of(1, 2, 3)).addAll(VList.of(4, 5, 6)));
     }
 
     @Test
