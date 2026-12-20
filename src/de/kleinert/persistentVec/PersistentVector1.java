@@ -140,7 +140,7 @@ public class PersistentVector1<T> extends AbstractList<T> {
         return new PersistentVector1<>(newLength, newShift, newSegments, null);
     }
 
-    public @NotNull PersistentVector1<T> with(int i, T e) {
+    public @NotNull PersistentVector1<T> replaced(int i, T e) {
         var segI = findSegment(i);
         var innerIndex = inSegmentIndex(segI, i);
 
@@ -160,7 +160,7 @@ public class PersistentVector1<T> extends AbstractList<T> {
         return (segmentSize - ((size() - shift) % segmentSize)) % segmentSize;
     }
 
-    public PersistentVector1<T> addRight(T e) {
+    public PersistentVector1<T> append(T e) {
         var endOffset = endOffset();
         var needNewSegment = endOffset == 0 || segments.length == 0;
 
@@ -180,7 +180,7 @@ public class PersistentVector1<T> extends AbstractList<T> {
         return new PersistentVector1<>(cnt + 1, shift, newSegments, null);
     }
 
-    public PersistentVector1<T> addLeft(T e) {
+    public PersistentVector1<T> prepend(T e) {
         var needNewSegment = shift == 0;
 
         var newSegments = new Object[needNewSegment ? segments.length + 1 : segments.length][];
@@ -203,25 +203,27 @@ public class PersistentVector1<T> extends AbstractList<T> {
         return new PersistentVector1<>(cnt + 1, newShift, newSegments, null);
     }
 
-    public PersistentVector1<T> addAllRight(Collection<T> xs) {
+    public PersistentVector1<T> appendAll(Collection<T> xs) {
+        // TODO: Optimize
         var res = this;
         for (T x : xs) {
-            res = res.addRight(x);
+            res = res.append(x);
         }
         return res;
     }
 
-    public PersistentVector1<T> addAllLeft(Collection<T> xs) {
+    public PersistentVector1<T> prependAll(Collection<T> xs) {
+        // TODO: Optimize
         if (xs instanceof List<?>) {
             var res = this;
             var backwardsIterator = ((List<T>) xs).listIterator(xs.size());
             while (backwardsIterator.hasPrevious()) {
                 var e = backwardsIterator.previous();
-                res = res.addLeft(e);
+                res = res.prepend(e);
             }
             return res;
         } else {
-            return PersistentVector1.create(xs).addAllRight(xs);
+            return PersistentVector1.create(xs).appendAll(xs);
         }
     }
 

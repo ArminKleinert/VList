@@ -24,12 +24,14 @@ public class VList<T> implements List<T> {
     private VList(final @NotNull List<T> inputList,
                   final @Nullable Segment segment,
                   int offset) {
+        // inputList is empty => Just copy segment and offset
         if (inputList.isEmpty()) {
             this.base = segment;
             this.offset = offset;
             return;
         }
 
+        // Simple copy constructor from inputList
         if (inputList instanceof VList<?> && segment == null && offset == 0) {
             this.base = ((VList<T>) inputList).base;
             this.offset = ((VList<T>) inputList).offset;
@@ -39,15 +41,15 @@ public class VList<T> implements List<T> {
         var inputIterator = inputList.listIterator(inputList.size());
         Segment seg;
 
-        if (segment == null) {
+        if (segment == null) { // No existing segment, only new input list
             var elems = new Object[]{inputIterator.previous()};
             seg = new Segment(null, elems);
             offset = 0;
-        } else if (offset == 0) {
+        } else if (offset == 0) { // Previous segment is fully used, so need to create a new one later
             seg = segment;
-        } else {
+        } else { // Previous segment is not full. Re-use with caution.
             assert (offset > 0);
-            seg = new Segment(segment.next, segment.elements);
+            seg = new Segment(segment.next, Arrays.copyOf(segment.elements, segment.elements.length));
         }
 
         while (true) {
@@ -110,7 +112,11 @@ public class VList<T> implements List<T> {
         return new VList<>(new Segment(base, newSegmentElements), off);
     }
 
-    public @NotNull VList<T> prepend(final @NotNull List<T> elements) {
+    public @NotNull VList<T> prepend(final T element) {
+        return cons(element);
+    }
+
+    public @NotNull VList<T> prependAll(final @NotNull List<T> elements) {
         return listIntoSegments(elements, base, offset);
     }
 
@@ -119,7 +125,7 @@ public class VList<T> implements List<T> {
     }
 
     public @NotNull VList<T> appendAll(final @NotNull List<T> elements) {
-        return create(elements).prepend(this);
+        return create(elements).prependAll(this);
     }
 
     /**
@@ -201,25 +207,7 @@ public class VList<T> implements List<T> {
     }
 
     public @NotNull List<T> toList() {
-        var list = new ArrayList<T>();
-        var offset = this.offset;
-        var segment = base;
-
-        if (segment == null) return List.of();
-
-        for (int i = offset; i < segment.elements.length; i++) {
-            //noinspection unchecked
-            list.add((T) segment.elements[i]);
-        }
-
-        segment = segment.next;
-        while (segment != null) {
-            //noinspection unchecked
-            list.addAll((Collection<? extends T>) Arrays.asList(segment.elements));
-            segment = segment.next;
-        }
-
-        return Collections.unmodifiableList(list);
+        return Arrays.asList((T[]) toArray());
     }
 
     // Other methods with simple implementations.
@@ -362,7 +350,7 @@ public class VList<T> implements List<T> {
 
     @Override
     public String toString() {
-        var sj = new StringJoiner(", ", VList.class.getSimpleName() + "[", "]");
+        var sj = new StringJoiner(", ", "[", "]");
         for (T t : this) {
             sj.add(String.valueOf(t));
         }

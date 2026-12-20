@@ -50,18 +50,18 @@ class PersistentVector1Test {
     @Test
     void sizeAfterPrepend() {
         var vl = PersistentVector1.of(1, 2, 3);
-        Assertions.assertEquals(4, vl.addLeft(4).size());
+        Assertions.assertEquals(4, vl.prepend(4).size());
         Assertions.assertEquals(3, vl.size());
-        Assertions.assertEquals(5, vl.addAllLeft(List.of(4, 5)).size());
+        Assertions.assertEquals(5, vl.prependAll(List.of(4, 5)).size());
         Assertions.assertEquals(3, vl.size());
     }
 
     @Test
     void sizeAfterAppend() {
         var vl = PersistentVector1.of(1, 2, 3);
-        Assertions.assertEquals(4, vl.addRight(4).size());
+        Assertions.assertEquals(4, vl.append(4).size());
         Assertions.assertEquals(3, vl.size());
-        Assertions.assertEquals(5, vl.addAllRight(List.of(4, 5)).size());
+        Assertions.assertEquals(5, vl.appendAll(List.of(4, 5)).size());
         Assertions.assertEquals(3, vl.size());
     }
 
@@ -135,60 +135,60 @@ class PersistentVector1Test {
     @Test
     void addLeft() {
         Assertions.assertEquals(
-                List.of(1), PersistentVector1.of().addLeft(1));
+                List.of(1), PersistentVector1.of().prepend(1));
         Assertions.assertEquals(
-                List.of(1, 4), PersistentVector1.of(4).addLeft(1));
+                List.of(1, 4), PersistentVector1.of(4).prepend(1));
         Assertions.assertEquals(
-                List.of(1, 2, 3, 4, 5), PersistentVector1.of(3, 4, 5).addLeft(2).addLeft(1));
+                List.of(1, 2, 3, 4, 5), PersistentVector1.of(3, 4, 5).prepend(2).prepend(1));
 
         // General test; Order of insertion
-        Assertions.assertEquals(List.of(1, 2, 3), PersistentVector1.of().addLeft(3).addLeft(2).addLeft(1));
+        Assertions.assertEquals(List.of(1, 2, 3), PersistentVector1.of().prepend(3).prepend(2).prepend(1));
 
         // Test immutability
-        var vlist = PersistentVector1.of().addLeft(3).addLeft(2);
+        var vlist = PersistentVector1.of().prepend(3).prepend(2);
         Assertions.assertEquals(List.of(2, 3), vlist);
-        vlist.addLeft(1);
+        vlist.prepend(1);
         Assertions.assertEquals(List.of(2, 3), vlist);
     }
 
     @Test
     void addAllLeft() {
         Assertions.assertEquals(
-                List.of(1, 2, 3), PersistentVector1.of().addAllLeft(List.of(1, 2, 3)));
+                List.of(1, 2, 3), PersistentVector1.of().prependAll(List.of(1, 2, 3)));
         Assertions.assertEquals(
-                List.of(3, 4, 5), PersistentVector1.of(4, 5).addAllLeft(List.of(3)));
+                List.of(3, 4, 5), PersistentVector1.of(4, 5).prependAll(List.of(3)));
         Assertions.assertEquals(
-                List.of(3, 4, 5), PersistentVector1.of(5).addAllLeft(List.of(3, 4)));
+                List.of(3, 4, 5), PersistentVector1.of(5).prependAll(List.of(3, 4)));
         Assertions.assertEquals(
-                List.of(1, 2, 3, 4, 5), PersistentVector1.of(3, 4, 5).addAllLeft(List.of(1, 2)));
+                List.of(1, 2, 3, 4, 5), PersistentVector1.of(3, 4, 5).prependAll(List.of(1, 2)));
         Assertions.assertEquals(
-                List.of(3, 4, 5), PersistentVector1.of(3, 4, 5).addAllLeft(List.of()));
+                List.of(3, 4, 5), PersistentVector1.of(3, 4, 5).prependAll(List.of()));
     }
 
     @Test
     void append() {
         Assertions.assertEquals(
-                List.of(1), PersistentVector1.of().addRight(1));
+                List.of(1), PersistentVector1.of().append(1));
         Assertions.assertEquals(
-                List.of(1, 4), PersistentVector1.of(1).addRight(4));
+                List.of(1, 4), PersistentVector1.of(1).append(4));
         Assertions.assertEquals(
-                List.of(1, 2, 3, 4, 5), PersistentVector1.of(1, 2, 3).addRight(4).addRight(5));
+                List.of(1, 2, 3, 4, 5), PersistentVector1.of(1, 2, 3).append(4).append(5));
 
         var ints = IntStream.range(0, PersistentVector1.segmentSize).boxed().toArray();
         var refList = new ArrayList<>(Arrays.asList(ints));
         refList.add(32);
         Assertions.assertEquals(
                 refList,
-                PersistentVector1.create(Arrays.asList(ints)).addRight(32)
+                PersistentVector1.create(Arrays.asList(ints)).append(32)
         );
     }
 
     @Test
     void appendAll() {
         Assertions.assertEquals(
-                List.of(1, 2, 3), PersistentVector1.of(1, 2, 3).addAllRight(List.of()));
+                List.of(1, 2, 3), PersistentVector1.of(1, 2, 3).appendAll(List.of()));
         Assertions.assertEquals(
-                List.of(1, 2, 3, 4, 5), PersistentVector1.of(1, 2, 3).addAllRight(List.of(4, 5)));
+                List.of(1, 2, 3, 4, 5), PersistentVector1.of(1, 2, 3).appendAll(List.of(4, 5)));
     }
 
     @Test

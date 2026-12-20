@@ -42,9 +42,9 @@ class VListTest {
     void sizeAfterPrepend() {
         // Test that prepending and removing doesn't change size of the original.
         var vl = VList.of(1, 2, 3);
-        Assertions.assertEquals(4, vl.prepend(List.of(4)).size());
+        Assertions.assertEquals(4, vl.prependAll(List.of(4)).size());
         Assertions.assertEquals(3, vl.size());
-        Assertions.assertEquals(5, vl.prepend(List.of(4, 5)).size());
+        Assertions.assertEquals(5, vl.prependAll(List.of(4, 5)).size());
         Assertions.assertEquals(3, vl.size());
         Assertions.assertEquals(1, vl.tail().tail().size());
         Assertions.assertEquals(3, vl.size());
@@ -131,16 +131,37 @@ class VListTest {
 
     @Test
     void prepend() {
+        // General test; Order of insertion
+        Assertions.assertEquals(List.of(1, 2, 3), VList.of().prepend(3).prepend(2).prepend(1));
+
+        // Test immutability
+        var vlist = VList.of().prepend(3).prepend(2);
+        Assertions.assertEquals(List.of(2, 3), vlist);
+        vlist.prepend(1);
+        Assertions.assertEquals(List.of(2, 3), vlist);
+    }
+
+    @Test
+    void prependAll() {
         Assertions.assertEquals(
-                List.of(1, 2, 3), VList.of().prepend(List.of(1, 2, 3)));
+                List.of(1, 2, 3), VList.of().prependAll(List.of(1, 2, 3)));
         Assertions.assertEquals(
-                List.of(3, 4, 5), VList.of(4, 5).prepend(List.of(3)));
+                List.of(3, 4, 5), VList.of(4, 5).prependAll(List.of(3)));
         Assertions.assertEquals(
-                List.of(3, 4, 5), VList.of(5).prepend(List.of(3, 4)));
+                List.of(3, 4, 5), VList.of(5).prependAll(List.of(3, 4)));
         Assertions.assertEquals(
-                List.of(1, 2, 3, 4, 5), VList.of(3, 4, 5).prepend(List.of(1, 2)));
+                List.of(1, 2, 3, 4, 5), VList.of(3, 4, 5).prependAll(List.of(1, 2)));
         Assertions.assertEquals(
-                List.of(3, 4, 5), VList.of(3, 4, 5).prepend(List.of()));
+                List.of(3, 4, 5), VList.of(3, 4, 5).prependAll(List.of()));
+
+        var original = VList.of(4, 5);
+        var l1 = original.prependAll(List.of(3));
+        Assertions.assertEquals(
+                List.of(3, 4, 5), l1);
+        Assertions.assertEquals(
+                List.of(1, 4, 5), original.prependAll(List.of(1)));
+        Assertions.assertEquals(List.of(4, 5), original);
+        Assertions.assertEquals(List.of(3, 4, 5), l1);
     }
 
     @Test
