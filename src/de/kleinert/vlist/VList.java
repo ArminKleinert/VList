@@ -74,7 +74,28 @@ public class VList<T> implements List<T> {
 
     @Override
     public @NotNull Iterator<T> iterator() {
-        return new VListIterator<>(offset, base);
+        return new Iterator<T>() {
+            private int offset = VList.this.offset;
+            private @Nullable Segment segment = VList.this.base;
+
+            @Override
+            public boolean hasNext() {
+                return segment != null;
+            }
+
+            @Override
+            public T next() {
+                if (segment == null) throw new NoSuchElementException();
+                var temp = segment.elements[offset];
+                offset++;
+                if (offset == segment.elements.length) {
+                    offset = 0;
+                    segment = segment.next;
+                }
+                //noinspection unchecked
+                return (T) temp;
+            }
+        };
     }
 
     /**
@@ -207,6 +228,7 @@ public class VList<T> implements List<T> {
     }
 
     public @NotNull List<T> toList() {
+        //noinspection unchecked
         return Arrays.asList((T[]) toArray());
     }
 
